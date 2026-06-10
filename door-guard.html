@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Door Guard</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap');
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #21262d;
+      --text:      #e6edf3;
+      --muted:     #7d8590;
+      --accent:    #58a6ff;
+      --warn:      #f0883e;
+      --danger:    #f85149;
+      --safe:      #3fb950;
+      --ring-idle: rgba(88, 166, 255, 0.15);
+      --ring-live: rgba(63, 185, 80, 0.25);
+      --ring-alarm:rgba(248, 81, 73, 0.35);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: env(safe-area-inset-top, 20px) 24px env(safe-area-inset-bottom, 28px);
+      min-height: 100dvh;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+    }
+
+    .logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+    .logo span { color: var(--accent); }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: var(--surface);
+      transition: all 0.3s ease;
+    }
+    .status-pill.active  { color: var(--safe);   border-color: var(--safe);   background: rgba(63,185,80,0.1); }
+    .status-pill.alarming{ color: var(--danger);  border-color: var(--danger); background: rgba(248,81,73,0.1); }
+
+    /* ── Center orb ── */
+    .orb-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .orb-ring {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .orb-ring::before, .orb-ring::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      transition: all 0.4s ease;
+    }
+    .orb-ring::before {
+      inset: -20px;
+      border: 1px solid var(--ring-idle);
+      animation: none;
+    }
+    .orb-ring::after {
+      inset: -40px;
+      border: 1px solid transparent;
+    }
+
+    .orb-ring.active::before  { border-color: var(--ring-live);  animation: pulse-ring 2.5s ease-in-out infinite; }
+    .orb-ring.alarming::before{ border-color: var(--ring-alarm); animation: pulse-alarm 0.6s ease-in-out infinite; }
+    .orb-ring.alarming::after { border-color: var(--ring-alarm); animation: pulse-alarm 0.6s ease-in-out infinite 0.3s; }
+
+    @keyframes pulse-ring {
+      0%, 100% { transform: scale(1);    opacity: 0.6; }
+      50%       { transform: scale(1.06); opacity: 1;   }
+    }
+    @keyframes pulse-alarm {
+      0%, 100% { transform: scale(1);    opacity: 0.8; }
+      50%       { transform: scale(1.1);  opacity: 0.3; }
+    }
+
+    .orb {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.35s, border-color 0.35s, transform 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .orb::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, rgba(255,255,255,0.04), transparent 65%);
+      pointer-events: none;
+    }
+
+    .orb:active { transform: scale(0.96); }
+
+    .orb.active {
+      background: #0d2a1a;
+      border-color: var(--safe);
+      box-shadow: 0 0 40px rgba(63,185,80,0.2);
+    }
+    .orb.alarming {
+      background: #2a0d0d;
+      border-color: var(--danger);
+      box-shadow: 0 0 50px rgba(248,81,73,0.35);
+      animation: shake 0.4s ease-in-out infinite;
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-4px); }
+      60%      { transform: translateX(4px); }
+    }
+
+    .orb-icon {
+      font-size: 40px;
+      line-height: 1;
+      transition: all 0.3s;
+    }
+
+    .orb-label {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+      transition: color 0.3s;
+    }
+    .orb.active   .orb-label { color: var(--safe); }
+    .orb.alarming .orb-label { color: var(--danger); }
+
+    /* ── Level bar ── */
+    .level-section {
+      width: 100%;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .level-label {
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .level-bar-track {
+      width: 100%;
+      height: 6px;
+      background: var(--surface);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .level-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 10px;
+      background: linear-gradient(90deg, var(--safe), var(--accent));
+      transition: width 0.08s ease-out, background 0.2s;
+    }
+    .level-bar-fill.warn   { background: linear-gradient(90deg, var(--accent), var(--warn)); }
+    .level-bar-fill.danger { background: linear-gradient(90deg, var(--warn), var(--danger)); }
+
+    /* threshold marker */
+    .level-bar-track { position: relative; }
+    .threshold-marker {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 2px;
+      background: var(--warn);
+      border-radius: 2px;
+      transition: left 0.2s;
+    }
+
+    /* ── Controls ── */
+    .controls {
+      width: 100%;
+      max-width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .slider-title {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.2px;
+    }
+
+    .slider-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 10px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--text);
+      border: 2px solid var(--accent);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
+
+    /* ── Main button ── */
+    .btn-main {
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      border: none;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-main:active { transform: scale(0.97); }
+
+    .btn-main.start {
+      background: var(--safe);
+      color: #0d1117;
+    }
+    .btn-main.stop {
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+    .btn-main.silence {
+      background: var(--danger);
+      color: #fff;
+      animation: glow-btn 0.8s ease-in-out infinite alternate;
+    }
+    @keyframes glow-btn {
+      from { box-shadow: 0 0 12px rgba(248,81,73,0.3); }
+      to   { box-shadow: 0 0 28px rgba(248,81,73,0.7); }
+    }
+
+    /* ── Info note ── */
+    .info-note {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+      padding: 0 8px;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .info-note.visible { opacity: 1; }
+
+    /* ── Screen-on nudge ── */
+    .screen-nudge {
+      display: none;
+      font-size: 11px;
+      color: var(--warn);
+      text-align: center;
+      letter-spacing: 0.2px;
+    }
+    .screen-nudge.visible { display: block; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">Door<span>Guard</span></div>
+    <div class="status-pill" id="statusPill">Inactivo</div>
+  </header>
+
+  <div class="orb-wrapper">
+
+    <div class="orb-ring" id="orbRing">
+      <div class="orb" id="mainOrb" onclick="handleOrbClick()">
+        <div class="orb-icon" id="orbIcon">🎙️</div>
+        <div class="orb-label" id="orbLabel">Toca para activar</div>
+      </div>
+    </div>
+
+    <div class="level-section">
+      <div class="level-label">Nivel de ruido</div>
+      <div class="level-bar-track" id="levelTrack">
+        <div class="threshold-marker" id="thresholdMarker" style="left:60%"></div>
+        <div class="level-bar-fill" id="levelFill"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="controls">
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <span class="slider-title">Sensibilidad de detección</span>
+        <span class="slider-value" id="sensitivityLabel">Media</span>
+      </div>
+      <input type="range" id="sensitivitySlider" min="1" max="5" value="3" step="1" oninput="updateSensitivity(this.value)" />
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <span class="slider-title">Duración antes de alarmar</span>
+        <span class="slider-value" id="delayLabel">1 s</span>
+      </div>
+      <input type="range" id="delaySlider" min="0" max="4" value="1" step="1" oninput="updateDelay(this.value)" />
+    </div>
+
+    <button class="btn-main start" id="mainBtn" onclick="handleOrbClick()">Activar vigilancia</button>
+
+    <div class="info-note" id="infoNote">
+      Mantén la pantalla encendida y el volumen al máximo.<br/>
+      El micrófono escucha en segundo plano.
+    </div>
+    <div class="screen-nudge" id="screenNudge">⚠️ Mantén la pantalla encendida para escuchar</div>
+
+  </div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let audioCtx = null, analyser = null, stream = null;
+let silentBuffer = null, silentSource = null;
+let rafId = null;
+let isActive   = false;
+let isAlarming = false;
+let alarmTimeout = null;
+let noiseSustainCount = 0;
+
+// Sensitivity → threshold (0–255 amplitude)
+const THRESHOLDS = [230, 200, 165, 120, 80]; // 1=least sensitive … 5=most
+let threshold = THRESHOLDS[2]; // default: medium
+
+// Delay frames (at ~30fps)
+const DELAY_SECONDS = [0, 0.5, 1, 2, 3];
+let delayFrames = Math.round(1 * 30);
+
+// Alarm audio (Web Audio API beep sequence)
+let alarmInterval = null;
+
+// ── Elements ────────────────────────────────────────────────────────────────
+const orb          = document.getElementById('mainOrb');
+const orbRing      = document.getElementById('orbRing');
+const orbIcon      = document.getElementById('orbIcon');
+const orbLabel     = document.getElementById('orbLabel');
+const statusPill   = document.getElementById('statusPill');
+const levelFill    = document.getElementById('levelFill');
+const tMarker      = document.getElementById('thresholdMarker');
+const mainBtn      = document.getElementById('mainBtn');
+const infoNote     = document.getElementById('infoNote');
+const screenNudge  = document.getElementById('screenNudge');
+
+// ── Sensitivity slider ───────────────────────────────────────────────────────
+function updateSensitivity(val) {
+  const labels = ['Muy baja', 'Baja', 'Media', 'Alta', 'Máxima'];
+  threshold = THRESHOLDS[val - 1];
+  document.getElementById('sensitivityLabel').textContent = labels[val - 1];
+  // move threshold marker (threshold 80–230 mapped to 15%–90% width)
+  const pct = 100 - ((threshold - 80) / 150 * 75 + 15);
+  tMarker.style.left = pct + '%';
+}
+
+function updateDelay(val) {
+  const secs = DELAY_SECONDS[val];
+  delayFrames = Math.round(secs * 30);
+  document.getElementById('delayLabel').textContent = secs === 0 ? 'Inmediato' : secs + ' s';
+}
+
+// ── Init threshold marker position ──────────────────────────────────────────
+updateSensitivity(3);
+
+// ── Orb click handler ────────────────────────────────────────────────────────
+function handleOrbClick() {
+  if (isAlarming) { silenceAlarm(); return; }
+  if (isActive)   { stopListening(); return; }
+  startListening();
+}
+
+// ── Start ────────────────────────────────────────────────────────────────────
+async function startListening() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  } catch (e) {
+    alert('No se pudo acceder al micrófono. Asegúrate de dar permiso en Safari.');
+    return;
+  }
+
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  // Trick: play silent audio to keep audio context alive when screen is "off"
+  silentBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+  const silentData = silentBuffer.getChannelData(0); // zeroes = silence
+  function playSilentLoop() {
+    silentSource = audioCtx.createBufferSource();
+    silentSource.buffer = silentBuffer;
+    silentSource.loop = true;
+    silentSource.connect(audioCtx.destination);
+    silentSource.start(0);
+  }
+  playSilentLoop();
+
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  const src = audioCtx.createMediaStreamSource(stream);
+  src.connect(analyser);
+
+  isActive = true;
+  noiseSustainCount = 0;
+  setActiveUI();
+  loop();
+}
+
+// ── Stop ─────────────────────────────────────────────────────────────────────
+function stopListening() {
+  isActive = false;
+  if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+  if (alarmTimeout)  { clearTimeout(alarmTimeout);   alarmTimeout  = null; }
+  if (rafId)         { cancelAnimationFrame(rafId);  rafId = null; }
+  if (silentSource)  { try { silentSource.stop(); } catch(_) {} silentSource = null; }
+  if (stream)        { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (audioCtx)      { audioCtx.close(); audioCtx = null; }
+  analyser = null;
+  isAlarming = false;
+  noiseSustainCount = 0;
+  setIdleUI();
+}
+
+// ── Audio loop ───────────────────────────────────────────────────────────────
+function loop() {
+  if (!isActive) return;
+  rafId = requestAnimationFrame(loop);
+
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  const peak = Math.max(...data);
+
+  updateLevelBar(peak);
+
+  if (!isAlarming) {
+    if (peak > threshold) {
+      noiseSustainCount++;
+      if (noiseSustainCount >= delayFrames) {
+        triggerAlarm();
+      }
+    } else {
+      noiseSustainCount = 0;
+    }
+  }
+}
+
+// ── Level bar ────────────────────────────────────────────────────────────────
+function updateLevelBar(peak) {
+  const pct = Math.min(100, (peak / 255) * 100);
+  levelFill.style.width = pct + '%';
+  levelFill.className = 'level-bar-fill' +
+    (pct > 80 ? ' danger' : pct > 55 ? ' warn' : '');
+}
+
+// ── Alarm ─────────────────────────────────────────────────────────────────────
+function triggerAlarm() {
+  isAlarming = true;
+  setAlarmUI();
+  playAlarmSound();
+}
+
+function silenceAlarm() {
+  isAlarming = false;
+  noiseSustainCount = 0;
+  if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+  setActiveUI();
+}
+
+function playAlarmSound() {
+  if (!audioCtx) return;
+  function beep() {
+    if (!audioCtx) return;
+    const osc  = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(660, audioCtx.currentTime + 0.1);
+    gain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+    osc.start(audioCtx.currentTime);
+    osc.stop(audioCtx.currentTime + 0.25);
+  }
+  beep();
+  alarmInterval = setInterval(() => { if (isAlarming) beep(); }, 600);
+}
+
+// ── UI states ────────────────────────────────────────────────────────────────
+function setIdleUI() {
+  orb.className = 'orb';
+  orbRing.className = 'orb-ring';
+  orbIcon.textContent = '🎙️';
+  orbLabel.textContent = 'Toca para activar';
+  statusPill.textContent = 'Inactivo';
+  statusPill.className = 'status-pill';
+  mainBtn.textContent = 'Activar vigilancia';
+  mainBtn.className = 'btn-main start';
+  infoNote.classList.remove('visible');
+  screenNudge.classList.remove('visible');
+  levelFill.style.width = '0%';
+}
+
+function setActiveUI() {
+  orb.className = 'orb active';
+  orbRing.className = 'orb-ring active';
+  orbIcon.textContent = '👂';
+  orbLabel.textContent = 'Escuchando…';
+  statusPill.textContent = 'Activo';
+  statusPill.className = 'status-pill active';
+  mainBtn.textContent = 'Detener vigilancia';
+  mainBtn.className = 'btn-main stop';
+  infoNote.classList.add('visible');
+  screenNudge.classList.add('visible');
+}
+
+function setAlarmUI() {
+  orb.className = 'orb alarming';
+  orbRing.className = 'orb-ring alarming';
+  orbIcon.textContent = '🚨';
+  orbLabel.textContent = '¡Ruido detectado!';
+  statusPill.textContent = 'Alerta';
+  statusPill.className = 'status-pill alarming';
+  mainBtn.textContent = 'Silenciar alarma';
+  mainBtn.className = 'btn-main silence';
+}
+
+// ── Visibility API: resume AudioContext if suspended ─────────────────────────
+document.addEventListener('visibilitychange', () => {
+  if (!isActive) return;
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+});
+</script>
+</body>
+</html>
